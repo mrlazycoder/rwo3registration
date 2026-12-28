@@ -1,0 +1,85 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Event registration</title><link rel="stylesheet" href="style.css"></head><body>
+<header><h1 id="title">Event registration</h1><div id="sub"></div></header>
+<main>
+<div id="msg" class="msg">Loading…</div>
+<section id="consent" hidden><h2>Data privacy consent</h2>
+<p id="ctext">I consent to the collection and processing of my personal information for registration, attendance and coordination for this event, in accordance with the Data Privacy Act of 2012 (RA 10173).</p>
+<label><input type="checkbox" id="agree">I agree</label><button id="go" disabled>Continue to registration</button></section>
+<form id="f" hidden></form>
+<section id="done" hidden><canvas id="pass" width="1080" height="1600"></canvas><button id="dl">Download access pass</button><button onclick="location.reload()">Register another person</button></section>
+</main><div id="qr" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="config.js"></script>
+<script>
+const code=new URLSearchParams(location.search).get('e');let ev;
+const say=t=>$('#msg').textContent=t;
+const inp=(n,l,a='',req=true)=>`<label>${esc(l)}<input name="${esc(n)}" ${a} ${req?'required':''}></label>`;
+const sel=(n,l,o=[],req=true)=>`<label>${esc(l)}<select name="${esc(n)}" ${req?'required':''}><option value="">Select</option>${o.map(x=>`<option>${esc(x)}</option>`).join('')}</select></label>`;
+(async()=>{try{
+  if(!code){const l=await api('list');$('#msg').innerHTML=l.length?l.map(e=>`<p><a href="?e=${esc(e.code)}">${esc(e.name)}</a></p>`).join(''):'No events are open right now.';return;}
+  ev=await api('event',{code});$('#title').textContent=ev.name;$('#sub').textContent=[ev.date,ev.venue].filter(Boolean).join(', ');
+  if(!ev.open)return say('Registration for this event is closed.');
+  say('');if(ev.consent)$('#ctext').textContent=ev.consent;build();$('#consent').hidden=false;
+}catch(e){say(e.message)}})();
+$('#agree').onchange=e=>$('#go').disabled=!e.target.checked;
+$('#go').onclick=()=>{$('#consent').hidden=true;$('#f').hidden=false;};
+function question(x){
+  const n=esc(x.label),r=x.required?'required':'';
+  if(x.type==='dropdown')return sel(x.label,x.label,x.options,x.required);
+  if(x.type==='paragraph')return `<label>${n}<textarea name="${n}" rows="3" ${r}></textarea></label>`;
+  if(x.type==='choice'||x.type==='checkboxes')return `<div class="group" ${r?'data-req':''}><b>${n}</b>${x.options.map(o=>`<label><input type="${x.type==='choice'?'radio':'checkbox'}" name="${n}" value="${esc(o)}">${esc(o)}</label>`).join('')}</div>`;
+  return inp(x.label,x.label,`type="${x.type}"`,x.required);
+}
+const values=(f,k)=>new FormData(f).getAll(k).join(', ').toUpperCase();
+function build(){
+  const f=$('#f'),cond=c=>c&&c.q?`data-q="${esc(c.q)}" data-v="${esc(c.v)}"`:'';
+  let h='<fieldset><legend>Personal details</legend>'+inp('LAST NAME','Last name')+inp('FIRST NAME','First name')+inp('MIDDLE NAME','Middle name','',false)
+  +(ev.birthdate?inp('BIRTHDATE','Birthdate','type="date"'):'')
+  +inp('CONTACT','Contact number','inputmode="numeric" maxlength="13" placeholder="09##-###-####" pattern="09[0-9]{2}-[0-9]{3}-[0-9]{4}"')
+  +(ev.address?sel('PROVINCE','Province')+sel('CITY','City or municipality')+sel('BARANGAY','Barangay'):'');
+  ev.fields.forEach(x=>h+=x.type==='section'?`</fieldset><fieldset ${cond(x.showIf)}><legend>${esc(x.label)}</legend>`:`<div ${cond(x.showIf)}>${question(x)}</div>`);
+  f.innerHTML=h+'</fieldset><button type="button" id="back">Back</button><button id="next"></button>';
+  f.noValidate=true;let step=0;
+  const sets=[...f.querySelectorAll('fieldset')],steps=()=>sets.filter(s=>!s.dataset.off);
+  const show=()=>{const l=steps();step=Math.min(step,l.length-1);sets.forEach(s=>s.hidden=s!==l[step]);$('#back').hidden=!step;$('#next').textContent=step<l.length-1?'Next':'Register';};
+  const branch=()=>{
+    f.querySelectorAll('[data-q]').forEach(d=>{const on=values(f,d.dataset.q).split(', ').includes(d.dataset.v);d.dataset.off=on?'':'1';if(d.tagName!=='FIELDSET')d.hidden=!on;});
+    f.querySelectorAll('input,select,textarea').forEach(i=>i.disabled=!!i.closest('[data-off="1"]'));show();
+  };
+  f.CONTACT.oninput=e=>{const d=e.target.value.replace(/\D/g,'').slice(0,11);e.target.value=[d.slice(0,4),d.slice(4,7),d.slice(7)].filter(Boolean).join('-');};
+  f.onchange=branch;branch();if(ev.address)address(f);
+  $('#back').onclick=()=>{step--;say('');show();scrollTo(0,0);};
+  f.onsubmit=async e=>{e.preventDefault();const cur=steps()[step];
+    for(const i of cur.querySelectorAll('input,select,textarea'))if(!i.disabled&&!i.reportValidity())return;
+    for(const g of cur.querySelectorAll('[data-req]'))if(!g.closest('[data-off="1"]')&&!g.querySelector('input:checked'))return say('Please answer: '+g.querySelector('b').textContent);
+    say('');if(step<steps().length-1){step++;show();scrollTo(0,0);return;}
+    const b=$('#next'),data={};for(const k of new FormData(f).keys())data[k]=new FormData(f).getAll(k).join(', ');
+    b.disabled=true;say('Saving…');
+    try{const r=await api('register',{code,data});await draw(r);f.hidden=true;$('#done').hidden=false;say('Registered. Save your pass and show it at the entrance.');}
+    catch(err){say(err.message);b.disabled=false;}scrollTo(0,0);};
+}
+async function address(f){
+  const get=async p=>(await(await fetch('https://psgc.gitlab.io/api/'+p+'/')).json()).sort((a,b)=>a.name.localeCompare(b.name));
+  const fill=(s,l)=>s.innerHTML='<option value="">Select</option>'+l.map(x=>`<option value="${esc(x.name.toUpperCase())}" data-c="${x.code}">${esc(x.name)}</option>`).join('');
+  const pick=s=>s.selectedOptions[0].dataset.c;
+  try{
+    const [prov,cities]=await Promise.all([get(`regions/${REGION}/provinces`),get(`regions/${REGION}/cities-municipalities`)]);
+    const ind=cities.filter(c=>!c.provinceCode);
+    fill(f.PROVINCE,ind.length?[...prov,{code:'IND',name:'Independent cities'}]:prov);
+    f.PROVINCE.addEventListener('change',()=>{const c=pick(f.PROVINCE);fill(f.CITY,c==='IND'?ind:cities.filter(x=>x.provinceCode===c));fill(f.BARANGAY,[]);});
+    f.CITY.addEventListener('change',async()=>{fill(f.BARANGAY,[]);if(pick(f.CITY))fill(f.BARANGAY,await get(`cities-municipalities/${pick(f.CITY)}/barangays`));});
+  }catch(e){say('Address list did not load. Refresh the page.')}
+}
+async function draw(r){
+  const c=$('#pass'),x=c.getContext('2d');
+  if(ev.bg){const i=new Image();i.src=ev.bg;await i.decode();x.drawImage(i,0,0,1080,1600);}
+  else{x.fillStyle='#12343b';x.fillRect(0,0,1080,1600);x.fillStyle='#f2a900';x.fillRect(0,330,1080,16);}
+  x.textAlign='center';
+  if(!ev.bg){x.fillStyle='#fff';x.font='bold 70px sans-serif';x.fillText(ev.name,540,180,1000);x.font='40px sans-serif';x.fillText([ev.date,ev.venue].join('  '),540,260,1000);}
+  x.fillStyle='#fff';x.fillRect(190,500,700,900);
+  $('#qr').innerHTML='';new QRCode($('#qr'),{text:r.qr,width:600,height:600});
+  x.drawImage($('#qr canvas'),240,550);
+  x.fillStyle='#12343b';x.font='bold 56px sans-serif';x.fillText(r.name,540,1260,650);x.font='40px sans-serif';x.fillText(r.id,540,1340);
+  $('#dl').onclick=()=>{const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download=r.id+'.png';a.click();};
+}
+</script></body></html>

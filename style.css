@@ -1,0 +1,17 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap');
+*{box-sizing:border-box}body{margin:0;background:#e8eeee;color:#12343b;font:16px/1.5 Barlow,sans-serif}
+main{max-width:520px;margin:0 auto;padding:16px}main.wide{max-width:1000px}
+header{background:#12343b;color:#fff;padding:20px;border-bottom:8px dotted #f2a900}
+h1,h2{font-family:'Barlow Condensed',sans-serif;line-height:1.1;margin:0 0 8px}
+label{display:block;font-weight:600;margin-top:12px}
+input,select,textarea,button{font:inherit;width:100%;padding:11px;border:1px solid #7b969b;border-radius:4px;background:#fff;color:#12343b}
+input:not([type=password]),textarea.caps{text-transform:uppercase}
+input[type=checkbox]{width:auto;margin-right:8px}
+button{background:#f2a900;border:0;font-weight:600;margin-top:16px;cursor:pointer}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid #0b7285}[hidden]{display:none!important}
+.msg{font-weight:600;padding:12px 0}.scroll{overflow:auto}table{border-collapse:collapse;background:#fff;font-size:14px;white-space:nowrap}td,th{border:1px solid #ccd;padding:6px;text-align:left}
+img,canvas{max-width:100%}
+fieldset{border:0;padding:0;margin:0}legend{font:700 24px 'Barlow Condensed',sans-serif}
+input[type=radio]{width:auto;margin-right:8px}.group{margin-top:12px}.group label{font-weight:400;margin-top:6px}
+.card{background:#fff;border-left:6px solid #7b969b;padding:12px;margin:10px 0}.card.sec{border-color:#f2a900}.card>*{margin-top:8px}
+.tools{display:flex;gap:6px}.tools button{margin:0;padding:6px}
