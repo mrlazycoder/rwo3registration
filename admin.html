@@ -1,8 +1,10 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Event admin</title><link rel="stylesheet" href="style.css"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Event admin</title><link rel="stylesheet" href="style.css"></head><body class="admin">
 <header><h1>Event admin</h1></header><main class="wide">
-<label>Admin PIN<input type="password" id="pin"></label><button id="login">Open</button><div id="msg" class="msg"></div>
-<div id="app" hidden>
-<label>Event<select id="pick"></select></label>
+<div id="loginbox"><h2>ADMIN LOGIN</h2><label>Password<input type="password" id="pin"></label><button id="login">Open</button><div id="msg" class="msg"></div>
+</div><div id="app" hidden><aside><h2 style="color:#fff">Administrator</h2><label>Event<select id="pick"></select></label>
+<button data-go="dash" class="on">Dashboard</button><button data-go="list">Registrants</button><button data-go="ev">Events</button><button onclick="location.reload()">Sign out</button></aside>
+<div class="content"><div class="msg" id="msg2"></div>
+<section data-view="dash"><h2>DASHBOARD</h2><div id="stats"></div></section><section data-view="ev" hidden><h2>EVENT SETTINGS</h2>
 <form id="ef">
 <label>Event code (short, e.g. JOBFAIR27)<input name="code" required></label><label>Event name<input name="name" required></label>
 <label>Date<input name="date"></label><label>Venue<input name="venue"></label>
@@ -15,20 +17,20 @@
 <button type="button" id="addq">Add question</button><button type="button" id="adds">Add section</button>
 <label>Access pass background (optional, 1080×1600)<input type="file" id="img" accept="image/*"></label>
 <button>Save event</button><button type="button" id="dup">Copy this event</button></form>
-<p id="links"></p><div id="regqr"></div><h2 id="count"></h2>
+<p id="links"></p><div id="regqr"></div></section><section data-view="list" hidden><h2 id="count"></h2>
 <input id="q" placeholder="Search"><button id="csv">Download CSV</button>
-<form id="edit" hidden></form><div class="scroll"><table id="t"></table></div></div></main>
+<form id="edit" hidden></form><div class="scroll"><table id="t"></table></div></section></div></div></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js"></script>
+<script src="config.js"></script><script src="brand.js"></script>
 <script>
 let events=[],data={h:[],rows:[]},code='';
 const call=(a,b={})=>api(a,{pin:$('#pin').value,code,...b});
-const say=t=>$('#msg').textContent=t;
+const say=t=>$('#msg').textContent=$('#msg2').textContent=t;
 const safe=fn=>async e=>{e?.preventDefault();say('Working…');try{await fn(e);say('')}catch(x){say(x.message)}};
 async function load(){
   events=await call('events');
   $('#pick').innerHTML='<option value="">New event</option>'+events.map(e=>`<option value="${esc(e.code)}">${esc(e.name)}</option>`).join('');
-  $('#pick').value=code;$('#app').hidden=false;await choose();
+  $('#pick').value=code;$('#app').hidden=false;$('#loginbox').hidden=true;document.body.classList.add('in');await choose();
 }
 async function choose(){
   code=$('#pick').value;const f=$('#ef'),e=events.find(x=>x.code===code);f.reset();$('#edit').hidden=true;
@@ -41,7 +43,23 @@ async function choose(){
 }
 const cols=()=>data.h.filter(h=>h!=='TOKEN');
 const found=()=>data.rows.filter(r=>cols().map(h=>r[h]).join(' ').includes($('#q').value.toUpperCase()));
+function stats(){
+  const R=data.rows,n=R.length,inn=R.filter(r=>r['CHECKED IN']).length,e=events.find(x=>x.code===code);
+  if(!e)return $('#stats').innerHTML='<div class="panel">Select an event, or create one under Events.</div>';
+  const day=i=>new Date(Date.now()-i*864e5).toLocaleDateString('en-CA',{timeZone:'Asia/Manila'});
+  const days=[...Array(14)].map((_,i)=>day(13-i)).map(d=>[d,R.filter(r=>r.TIMESTAMP.startsWith(d)).length]),max=Math.max(1,...days.map(d=>d[1]));
+  const bar=(l,v,t)=>`<div>${esc(l)}: ${v}</div><div class="bar"><div style="width:${t?v/t*100:0}%"></div></div>`;
+  const keys=['PROVINCE','CITY',...Q.filter(q=>picks.includes(q.type)).map(q=>q.label.toUpperCase())];
+  $('#stats').innerHTML=`<div class="panel"><b>${esc(e.name)}</b><br>${esc(e.date)} ${esc(e.venue)}<br>Registration ${e.open==='YES'?'open':'closed'}</div>
+  <div class="grid">${[[n,'Total registered'],[days[13][1],'Registered today'],[inn,'Checked in'],[(n?Math.round(inn/n*100):0)+'%','Check-in rate']].map(([v,l])=>`<div class="stat"><b>${v}</b>${l}</div>`).join('')}</div>
+  <div class="panel">${+e.capacity?bar('Slots filled',n,+e.capacity):''}${bar('Check-in progress',inn,n)}</div>
+  <div class="panel"><b>Registrations, last 14 days</b><div class="chart">${days.map(([d,v])=>`<div title="${d}: ${v}" style="height:${v/max*100}%"></div>`).join('')}</div></div>
+  <div class="grid two-col">${keys.map(k=>{const c={};R.forEach(r=>String(r[k]||'').split(', ').filter(String).forEach(v=>c[v]=(c[v]||0)+1));
+    return `<div class="panel"><b>${esc(k)}</b>${Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([l,v])=>bar(l,v,n)).join('')||'<div>No data yet</div>'}</div>`;}).join('')}</div>`;
+}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-go]').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!==b.dataset.go);});
 function table(){
+  stats();
   $('#count').textContent=`${data.rows.length} registered, ${data.rows.filter(r=>r['CHECKED IN']).length} checked in`;
   $('#t').innerHTML='<tr><th></th>'+cols().map(h=>`<th>${esc(h)}</th>`).join('')+'</tr>'+found().map(r=>`<tr><td><a href="#edit" data-id="${esc(r.ID)}">Edit</a> ${r['CHECKED IN']?'':`<a href="#t" data-ci="${esc(r.ID)}">Check in</a>`}</td>${cols().map(h=>`<td>${esc(r[h])}</td>`).join('')}</tr>`).join('');
 }
