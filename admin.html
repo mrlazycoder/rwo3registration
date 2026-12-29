@@ -2,10 +2,12 @@
 <header><h1>Event admin</h1></header><main class="wide">
 <div id="loginbox"><h2>ADMIN LOGIN</h2><label>Password<input type="password" id="pin"></label><button id="login">Open</button><div id="msg" class="msg"></div>
 </div><div id="app" hidden><aside><h2 style="color:#fff">Administrator</h2><label>Event<select id="pick"></select></label>
-<button data-go="dash" class="on">Dashboard</button><button data-go="list">Registrants</button><button data-go="ev">Events</button><button onclick="location.reload()">Sign out</button></aside>
+<button data-go="dash" class="on">Dashboard</button><button data-go="list">Registrants</button><button data-go="ev">Events</button><button data-go="staff">Staff</button><button data-go="audit">Audit log</button><button onclick="location.reload()">Sign out</button></aside>
 <div class="content"><div class="msg" id="msg2"></div>
-<section data-view="dash"><h2>DASHBOARD</h2><div id="stats"></div></section><section data-view="ev" hidden><h2>EVENT SETTINGS</h2>
-<form id="ef">
+<section data-view="dash"><h2>DASHBOARD</h2><label><input type="checkbox" id="auto">Auto-refresh every minute</label><div id="stats"></div></section><section data-view="staff" hidden><h2>STAFF ACCOUNTS</h2><form id="sf" class="panel"><label>Username<input name="USERNAME" required></label><label>Full name<input name="NAME"></label><label>PIN, 6 or more (blank keeps the old one)<input name="PIN" type="password" autocomplete="new-password"></label><label>Active<select name="ACTIVE"><option>YES</option><option>NO</option></select></label><button>Save staff</button></form><div class="scroll"><table id="st"></table></div></section>
+<section data-view="audit" hidden><h2>AUDIT LOG (latest 200)</h2><div class="scroll"><table id="au"></table></div></section>
+<section data-view="ev" hidden><h2>EVENT SETTINGS</h2>
+<div class="split"><form id="ef">
 <label>Event code (short, e.g. JOBFAIR27)<input name="code" required></label><label>Event name<input name="name" required></label>
 <label>Date<input name="date"></label><label>Venue<input name="venue"></label>
 <label>Registration open<select name="open"><option>YES</option><option>NO</option></select></label>
@@ -16,10 +18,10 @@
 <h2>Questions</h2><p>Name, contact, birthdate and address are built in.</p><div id="builder"></div>
 <button type="button" id="addq">Add question</button><button type="button" id="adds">Add section</button>
 <label>Access pass background (optional, 1080×1600)<input type="file" id="img" accept="image/*"></label>
-<button>Save event</button><button type="button" id="dup">Copy this event</button></form>
+<button>Save event</button><button type="button" id="dup">Copy this event</button></form><div><h2>Live preview</h2><div id="preview" class="panel"></div></div></div>
 <p id="links"></p><div id="regqr"></div></section><section data-view="list" hidden><h2 id="count"></h2>
-<input id="q" placeholder="Search"><button id="csv">Download CSV</button>
-<form id="edit" hidden></form><div class="scroll"><table id="t"></table></div></section></div></div></main>
+<input id="q" placeholder="Search name, ID or contact"><div id="filters" class="grid"></div><button id="clear">Clear filters</button><button id="rsum">Print summary report</button><button id="ratt">Print attendance sheet</button><button id="csv">Download CSV</button>
+<form id="edit" hidden></form><div class="scroll"><table id="t"></table></div><div class="two"><button id="prev">Previous</button><button id="nxt">Next</button></div><p id="pg"></p></section></div></div></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="config.js"></script><script src="brand.js"></script>
 <script>
@@ -37,12 +39,21 @@ async function choose(){
   if(e)for(const k of ['code','name','date','venue','open','address','birthdate','capacity','consent'])f.elements[k].value=e[k]||'';
   Q=e?JSON.parse(e.fields||'[]'):[];build();
   f.elements.code.readOnly=!!e;
-  const u=location.origin+'/?e='+code;$('#links').innerHTML=e?`Registration link: <a href="${esc(u)}">${esc(u)}</a>`:'';
+  const u=location.origin+'/?e='+code;$('#links').innerHTML=e?`Registration link: <a href="${esc(u)}">${esc(u)}</a><br>Staff device link: <a href="${esc(u)}&kiosk=1">${esc(u)}&kiosk=1</a>`:'';
   $('#regqr').innerHTML='';if(e)new QRCode($('#regqr'),{text:u,width:200,height:200});
-  data=e?await call('rows'):{h:[],rows:[]};table();
+  data=e?await call('rows'):{h:[],rows:[]};filters();stats();table();
 }
 const cols=()=>data.h.filter(h=>h!=='TOKEN');
-const found=()=>data.rows.filter(r=>cols().map(h=>r[h]).join(' ').includes($('#q').value.toUpperCase()));
+let page=0;
+const keys=()=>['PROVINCE','CITY',...Q.filter(q=>picks.includes(q.type)).map(q=>q.label.toUpperCase())];
+const has=(r,k,v)=>String(r[k]||'').split(', ').includes(v);
+const found=()=>{const t=$('#q').value.toUpperCase(),sel=[...document.querySelectorAll('#filters select')].filter(s=>s.value);
+  return data.rows.filter(r=>cols().map(h=>r[h]).join(' ').includes(t)&&sel.every(s=>s.dataset.k==='STATUS'?!!r['CHECKED IN']===(s.value==='CHECKED IN'):has(r,s.dataset.k,s.value)));};
+function filters(){
+  const make=(k,l)=>`<label>${esc(k)}<select data-k="${esc(k)}"><option value="">All</option>${l.map(v=>`<option>${esc(v)}</option>`).join('')}</select></label>`;
+  $('#filters').innerHTML=make('STATUS',['CHECKED IN','NOT CHECKED IN'])+keys().map(k=>make(k,[...new Set(data.rows.flatMap(r=>String(r[k]||'').split(', ')).filter(String))].sort())).join('');
+  page=0;
+}
 function stats(){
   const R=data.rows,n=R.length,inn=R.filter(r=>r['CHECKED IN']).length,e=events.find(x=>x.code===code);
   if(!e)return $('#stats').innerHTML='<div class="panel">Select an event, or create one under Events.</div>';
@@ -59,9 +70,10 @@ function stats(){
 }
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-go]').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!==b.dataset.go);});
 function table(){
-  stats();
+  const total=found().length,last=Math.max(0,Math.ceil(total/50)-1);page=Math.min(page,last);
+  $('#pg').textContent=`${total} matching. Page ${page+1} of ${last+1}`;$('#prev').disabled=!page;$('#nxt').disabled=page===last;
   $('#count').textContent=`${data.rows.length} registered, ${data.rows.filter(r=>r['CHECKED IN']).length} checked in`;
-  $('#t').innerHTML='<tr><th></th>'+cols().map(h=>`<th>${esc(h)}</th>`).join('')+'</tr>'+found().map(r=>`<tr><td><a href="#edit" data-id="${esc(r.ID)}">Edit</a> ${r['CHECKED IN']?'':`<a href="#t" data-ci="${esc(r.ID)}">Check in</a>`}</td>${cols().map(h=>`<td>${esc(r[h])}</td>`).join('')}</tr>`).join('');
+  $('#t').innerHTML='<tr><th></th>'+cols().map(h=>`<th>${esc(h)}</th>`).join('')+'</tr>'+found().slice(page*50,page*50+50).map(r=>`<tr><td><a href="#edit" data-id="${esc(r.ID)}">Edit</a> ${r['CHECKED IN']?'':`<a href="#t" data-ci="${esc(r.ID)}">Check in</a>`}</td>${cols().map(h=>`<td>${esc(r[h])}</td>`).join('')}</tr>`).join('');
 }
 $('#t').onclick=e=>{const ci=e.target.dataset.ci;if(ci){const r=data.rows.find(x=>x.ID===ci);return safe(async()=>{await call('checkin',{qr:[code,ci,r.TOKEN].join('|')});await choose();})(e);}
   const id=e.target.dataset.id;if(!id)return;const r=data.rows.find(x=>x.ID===id),f=$('#edit');
@@ -85,7 +97,23 @@ function build(){
     <input data-k="v" value="${esc(q.showIf?.v)}" placeholder="Answer equals">`:''}
     <div class="tools">${['Up','Down','Copy','Remove'].map(b=>`<button type="button" data-act="${b}">${b}</button>`).join('')}</div></div>`;
   }).join('');
+  preview();
 }
+function preview(){
+  const v=n=>$('#ef').elements[n].value;
+  const field=(l,c,req)=>`<label>${esc(l)}${req?' <i>*</i>':''}</label>${c}`,box='<input disabled>';
+  $('#preview').innerHTML=`<h2>${esc(v('name')||'Event name')}</h2><p>${esc(v('date'))} ${esc(v('venue'))}</p>`
+  +['Last name','First name','Middle name',...(v('birthdate')==='YES'?['Birthdate']:[]),'Contact number',...(v('address')==='YES'?['Province','City or municipality','Barangay']:[])].map(l=>field(l,box,l!=='Middle name')).join('')
+  +Q.map(q=>{
+    if(q.type==='section')return `<h2>${esc(q.label||'Untitled section')}</h2>`;
+    const o=(q.options||[]).filter(String);
+    const c=q.type==='dropdown'?`<select><option>Select</option>${o.map(x=>`<option>${esc(x)}</option>`).join('')}</select>`
+      :picks.includes(q.type)?o.map(x=>`<div><input type="${q.type==='choice'?'radio':'checkbox'}" disabled>${esc(x)}</div>`).join('')
+      :q.type==='paragraph'?'<textarea disabled></textarea>':box;
+    return field(q.label||'Untitled question',c,q.required)+(q.showIf?.q?`<small>Shown only if ${esc(q.showIf.q)} is ${esc(q.showIf.v)}</small>`:'');
+  }).join('');
+}
+$('#ef').addEventListener('input',preview);
 $('#builder').oninput=e=>{const t=e.target,k=t.dataset.k;if(!k)return;const q=Q[t.closest('.card').dataset.i];
   if(k==='options')q.options=t.value.split('\n');
   else if(k==='required')q.required=t.checked;
@@ -102,7 +130,30 @@ $('#builder').onclick=e=>{const act=e.target.dataset.act;if(!act)return;const i=
 $('#addq').onclick=()=>{Q.push({type:'text',label:'',options:[]});build();};
 $('#adds').onclick=()=>{Q.push({type:'section',label:''});build();};
 $('#dup').onclick=()=>{code='';$('#pick').value='';const c=$('#ef').elements.code;c.value='';c.readOnly=false;c.focus();$('#links').textContent='Enter a new code, then save.';$('#regqr').innerHTML='';data={h:[],rows:[]};table();};
-$('#login').onclick=safe(load);$('#pick').onchange=safe(choose);$('#q').oninput=table;
+$('#login').onclick=safe(load);$('#pick').onchange=safe(choose);$('#q').oninput=$('#filters').onchange=()=>{page=0;table();};
+$('#clear').onclick=()=>{$('#q').value='';filters();table();};
+$('#prev').onclick=()=>{page--;table();};$('#nxt').onclick=()=>{page++;table();};
+function report(attendance){
+  const e=events.find(x=>x.code===code);if(!e)return say('Select an event first');
+  const R=found(),inn=R.filter(r=>r['CHECKED IN']).length;
+  const tab=(h,rows)=>`<table><thead><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  let body;
+  if(attendance)body=tab(['No.','ID','Name','Contact','City','Checked in','Signature'],[...R].sort((a,b)=>(a['LAST NAME']+a['FIRST NAME']).localeCompare(b['LAST NAME']+b['FIRST NAME'])).map((r,i)=>[i+1,r.ID,`${r['LAST NAME']}, ${r['FIRST NAME']} ${r['MIDDLE NAME']}`,r.CONTACT,r.CITY,r['CHECKED IN'],'']));
+  else body=keys().map(k=>{const c={};R.forEach(r=>String(r[k]||'').split(', ').filter(String).forEach(v=>c[v]=(c[v]||0)+1));return `<h3>${esc(k)}</h3>`+tab([k,'Count'],Object.entries(c).sort((a,b)=>b[1]-a[1]));}).join('');
+  let box=$('#report');if(!box){box=document.createElement('div');box.id='report';document.body.append(box);}
+  const active=[$('#q').value,...[...document.querySelectorAll('#filters select')].filter(s=>s.value).map(s=>s.dataset.k+': '+s.value)].filter(String).join('; ');
+  box.innerHTML=`<center><b>${esc(ORG)}</b><h2>${esc(e.name)}</h2>${esc(e.date)} ${esc(e.venue)}<h3>${attendance?'ATTENDANCE SHEET':'SUMMARY REPORT'}</h3></center><p>Registered: ${R.length}. Checked in: ${inn}. Not checked in: ${R.length-inn}.${active?' Filtered by '+esc(active):''}</p>${body}<p>Prepared by: ______________________</p>`;
+  say('');window.print();
+}
+const grid=(h,l)=>'<tr>'+h.map(k=>`<th>${k}</th>`).join('')+'</tr>'+l.map(r=>'<tr>'+h.map(k=>`<td>${esc(r[k])}</td>`).join('')+'</tr>').join('');
+let staff=[];
+const loadStaff=safe(async()=>{staff=await call('staff');$('#st').innerHTML=grid(['USERNAME','NAME','ACTIVE'],staff);});
+document.querySelector('[data-go="staff"]').addEventListener('click',loadStaff);
+document.querySelector('[data-go="audit"]').addEventListener('click',safe(async()=>{$('#au').innerHTML=grid(['TIME','USER','ACTION','EVENT','RECORD'],await call('audit'));}));
+$('#st').onclick=e=>{const tr=e.target.closest('tr'),r=tr&&staff[tr.rowIndex-1];if(r)for(const k of ['USERNAME','NAME','ACTIVE'])$('#sf').elements[k].value=r[k];};
+$('#sf').onsubmit=safe(async()=>{await call('staffSave',{data:Object.fromEntries(new FormData($('#sf')))});$('#sf').reset();await loadStaff();});
+setInterval(async()=>{if($('#auto').checked&&code){try{data=await call('rows');stats();table();}catch(e){say(e.message)}}},60000);
+$('#rsum').onclick=()=>report(false);$('#ratt').onclick=()=>report(true);
 $('#ef').onsubmit=safe(async()=>{
   const d=Object.fromEntries(new FormData($('#ef'))),file=$('#img').files[0];d.fields=JSON.stringify(Q);
   if(file){const c=document.createElement('canvas');c.width=1080;c.height=1600;c.getContext('2d').drawImage(await createImageBitmap(file),0,0,1080,1600);d.image=c.toDataURL('image/jpeg',.85).split(',')[1];}

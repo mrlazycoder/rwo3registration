@@ -12,6 +12,7 @@ By selecting “I Accept”, you confirm that you have read this notice and cons
 <button id="already" class="link" hidden>Already registered? Get your access pass</button>
 <form id="find" hidden><h2>Get your access pass</h2><label>Last name<input name="LAST NAME" required></label><label>Contact number<input name="CONTACT" placeholder="09##-###-####" required></label><label id="fb">Birthdate<input name="BIRTHDATE" type="date"></label><button>Find my pass</button></form>
 <form id="f" hidden></form>
+<section id="review" hidden><h2>Review your details</h2><p>Check everything before you submit.</p><dl id="summary"></dl><div class="two"><button id="edit">Edit</button><button id="send" class="yes">Confirm and submit</button></div></section>
 <section id="done" hidden><canvas id="pass" width="1080" height="1600"></canvas><button id="dl">Download access pass</button><button onclick="location.reload()">Register another person</button></section>
 </main><div id="qr" hidden></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -19,19 +20,22 @@ By selecting “I Accept”, you confirm that you have read this notice and cons
 <script>
 const code=new URLSearchParams(location.search).get('e');let ev;
 const say=t=>$('#msg').textContent=t;
+const kiosk=new URLSearchParams(location.search).has('kiosk');
+function countdown(){let n=45;const p=document.createElement('p');p.className='msg';$('#done').append(p);setInterval(()=>{p.textContent=`Next registrant in ${n}s`;if(--n<0)location.reload();},1000);}
+if(kiosk){let t;const idle=()=>{clearTimeout(t);t=setTimeout(()=>{if($('#done').hidden)location.reload();},120000);};['input','click','touchstart'].forEach(x=>addEventListener(x,idle));}
 const inp=(n,l,a='',req=true)=>`<label>${esc(l)}${req?' <i>*</i>':''}<input name="${esc(n)}" ${a} ${req?'required':''}></label>`;
 const sel=(n,l,o=[],req=true)=>`<label>${esc(l)}${req?' <i>*</i>':''}<select name="${esc(n)}" ${req?'required':''}><option value="">Select</option>${o.map(x=>`<option>${esc(x)}</option>`).join('')}</select></label>`;
 (async()=>{try{
   if(!code){const l=await api('list');$('#msg').innerHTML=l.length?l.map(e=>`<p><a href="?e=${esc(e.code)}">${esc(e.name)}</a></p>`).join(''):'No events are open right now.';return;}
   ev=await api('event',{code});$('#title').textContent=ev.name;$('#sub').textContent=[ev.date,ev.venue].filter(Boolean).join(', ');
-  $('#already').hidden=false;if(!ev.open)return say('Registration for this event is closed.');
+  $('#already').hidden=kiosk;if(!ev.open)return say('Registration for this event is closed.');
   say('');if(ev.consent)$('#ctext').textContent=ev.consent;build();$('#consent').hidden=false;
 }catch(e){say(e.message)}})();
-const step=n=>document.querySelectorAll('#steps span').forEach((s,i)=>s.className=i===n?'on':'');
+const mark=n=>document.querySelectorAll('#steps span').forEach((s,i)=>s.className=i===n?'on':'');
 $('#no').onclick=()=>say('You need to accept the notice to register.');
 $('#already').onclick=()=>{$('#consent').hidden=$('#f').hidden=$('#already').hidden=true;$('#find').hidden=false;$('#fb').hidden=!ev.birthdate;say('');};
-$('#find').onsubmit=async e=>{e.preventDefault();say('Searching…');try{const r=await api('find',{code,data:Object.fromEntries(new FormData(e.target))});await draw(r);e.target.hidden=true;$('#done').hidden=false;step(2);say('');}catch(x){say(x.message)}};
-$('#go').onclick=()=>{step(1);say('');$('#consent').hidden=true;$('#f').hidden=false;};
+$('#find').onsubmit=async e=>{e.preventDefault();say('Searching…');try{const r=await api('find',{code,data:Object.fromEntries(new FormData(e.target))});await draw(r);e.target.hidden=true;$('#done').hidden=false;mark(2);say('');}catch(x){say(x.message)}};
+$('#go').onclick=()=>{mark(1);say('');$('#consent').hidden=true;$('#f').hidden=false;};
 function question(x){
   const n=esc(x.label),r=x.required?'required':'';
   if(x.type==='dropdown')return sel(x.label,x.label,x.options,x.required);
@@ -47,10 +51,11 @@ function build(){
   +inp('CONTACT','Contact number','inputmode="numeric" maxlength="13" placeholder="09##-###-####" pattern="09[0-9]{2}-[0-9]{3}-[0-9]{4}"')
   +(ev.address?sel('PROVINCE','Province')+sel('CITY','City or municipality')+sel('BARANGAY','Barangay'):'');
   ev.fields.forEach(x=>h+=x.type==='section'?`</fieldset><fieldset ${cond(x.showIf)}><legend>${esc(x.label)}</legend>`:`<div ${cond(x.showIf)}>${question(x)}</div>`);
-  f.innerHTML=h+'</fieldset><button type="button" id="back">Back</button><button id="next"></button>';
-  f.noValidate=true;let step=0;
+  f.innerHTML='<p id="count"></p>'+h+'</fieldset><button type="button" id="back">Back</button><button id="next"></button>';
+  f.noValidate=true;const AC={'LAST NAME':'family-name','FIRST NAME':'given-name','MIDDLE NAME':'additional-name',BIRTHDATE:'bday',CONTACT:'tel'};
+  setTimeout(()=>Object.entries(AC).forEach(([n,v])=>f.elements[n]&&(f.elements[n].autocomplete=kiosk?'off':v)));let step=0;
   const sets=[...f.querySelectorAll('fieldset')],steps=()=>sets.filter(s=>!s.dataset.off);
-  const show=()=>{const l=steps();step=Math.min(step,l.length-1);sets.forEach(s=>s.hidden=s!==l[step]);l[step].querySelector('legend').dataset.n=step+1;$('#back').hidden=!step;$('#next').textContent=step<l.length-1?'Next':'Register';};
+  const show=()=>{const l=steps();step=Math.min(step,l.length-1);sets.forEach(s=>s.hidden=s!==l[step]);l[step].querySelector('legend').dataset.n=step+1;$('#back').hidden=!step;$('#next').textContent=step<l.length-1?'Next':'Review';$('#count').textContent=`Step ${step+1} of ${l.length}`;};
   const branch=()=>{
     f.querySelectorAll('[data-q]').forEach(d=>{const on=values(f,d.dataset.q).split(', ').includes(d.dataset.v);d.dataset.off=on?'':'1';if(d.tagName!=='FIELDSET')d.hidden=!on;});
     f.querySelectorAll('input,select,textarea').forEach(i=>i.disabled=!!i.closest('[data-off="1"]'));show();
@@ -62,10 +67,16 @@ function build(){
     for(const i of cur.querySelectorAll('input,select,textarea'))if(!i.disabled&&!i.reportValidity())return;
     for(const g of cur.querySelectorAll('[data-req]'))if(!g.closest('[data-off="1"]')&&!g.querySelector('input:checked'))return say('Please answer: '+g.querySelector('b').textContent);
     say('');if(step<steps().length-1){step++;show();scrollTo(0,0);return;}
-    const b=$('#next'),data={};for(const k of new FormData(f).keys())data[k]=new FormData(f).getAll(k).join(', ');
-    b.disabled=true;say('Saving…');
-    try{const r=await api('register',{code,data});await draw(r);f.hidden=true;$('#done').hidden=false;step(2);$('#already').hidden=true;say('Registered. Save your pass and show it at the entrance.');}
-    catch(err){say(err.message);b.disabled=false;}scrollTo(0,0);};
+    const data={};for(const k of new FormData(f).keys())data[k]=new FormData(f).getAll(k).join(', ');
+    $('#summary').innerHTML=Object.entries(data).filter(([,v])=>v).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v.toUpperCase())}</dd>`).join('');
+    f.hidden=true;$('#already').hidden=true;$('#review').hidden=false;scrollTo(0,0);
+    $('#edit').onclick=()=>{$('#review').hidden=true;f.hidden=false;say('');};
+    $('#send').onclick=async()=>{const b=$('#send');b.disabled=$('#edit').disabled=true;say('Saving… please keep this page open.');
+      try{let r;for(let t=0;;t++){try{r=await api('register',{code,data});break;}catch(x){if(x.message!=='BUSY'||t>1)throw x;say('Many people are registering. Retrying…');}}
+        await draw(r);$('#review').hidden=true;$('#done').hidden=false;mark(2);say('Registered. Save your pass and show it at the entrance.');if(kiosk)countdown();}
+      catch(x){say(x.message==='BUSY'?'The system is busy. Please try again.':x.message);b.disabled=$('#edit').disabled=false;}
+      scrollTo(0,0);};
+  };
 }
 async function address(f){
   const get=async p=>(await(await fetch('https://psgc.gitlab.io/api/'+p+'/')).json()).sort((a,b)=>a.name.localeCompare(b.name));

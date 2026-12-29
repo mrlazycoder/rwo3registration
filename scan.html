@@ -1,16 +1,43 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Check-in scanner</title><link rel="stylesheet" href="style.css"></head><body>
-<header><h1>Check-in scanner</h1></header><main>
-<label>Staff PIN<input type="password" id="pin"></label><button id="start">Start camera</button>
-<div id="reader"></div><div id="msg" class="msg"></div></main>
+<header><h1>Event check-in</h1></header><main>
+<form id="lg"><label>Username<input id="user" required></label><label>PIN<input type="password" id="pin" required></label><button>Sign in</button></form>
+<div id="app" hidden><label>Event<select id="ev"></select></label>
+<div class="grid"><div class="stat"><b id="in">0</b>Checked in</div><div class="stat"><b id="left">0</b>Not yet in</div></div>
+<div id="result" class="result" role="status">Ready to scan</div>
+<button id="start">Start camera</button><div id="reader"></div>
+<label>No QR? Search name, ID or contact<input id="q" autocomplete="off"></label><div id="hits"></div></div>
+<div id="msg" class="msg"></div></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script><script src="config.js"></script><script src="brand.js"></script>
 <script>
-let last='',busy=false;
-$('#start').onclick=async()=>{$('#start').disabled=true;
-  try{await new Html5Qrcode('reader').start({facingMode:'environment'},{fps:10,qrbox:250},async t=>{
-    if(busy||t===last)return;busy=true;last=t;const m=$('#msg');m.style.color='';m.textContent='Checking…';
-    try{const r=await api('checkin',{pin:$('#pin').value,qr:t});m.style.color=r.already?'#b35c00':'#1b7f3b';m.textContent=`${r.already?'Already checked in':'Checked in'}: ${r.name} (${r.id}), ${r.event}, ${r.time}`;}
-    catch(e){m.style.color='#b00020';m.textContent=e.message;last='';}
-    setTimeout(()=>busy=false,2000);
-  });}catch(e){$('#msg').textContent='Camera did not start. Allow camera access and retry.';$('#start').disabled=false;}
+let busy=false,last='',audio,timer;
+const call=(a,b={})=>api(a,{user:$('#user').value,pin:$('#pin').value,code:$('#ev').value,...b});
+const say=t=>$('#msg').textContent=t;
+function signal(kind,text){
+  const r=$('#result');r.className='result '+kind;r.textContent=text;
+  navigator.vibrate?.(kind==='ok'?150:[100,80,100]);
+  if(!audio)return;const o=audio.createOscillator();o.frequency.value=kind==='ok'?880:220;o.connect(audio.destination);o.start();o.stop(audio.currentTime+.15);
+}
+async function door(){
+  try{const d=await call('door',{text:$('#q').value});$('#in').textContent=d.inside;$('#left').textContent=d.total-d.inside;
+    $('#hits').innerHTML=d.found.map(p=>`<button data-qr="${esc(p.qr)}" ${p.done?'disabled':''}>${esc(p.name)} (${esc(p.id)}) ${p.done?'already in':'- check in'}</button>`).join('');say('');}
+  catch(e){say(e.message)}
+}
+async function admit(qr){
+  if(busy)return;
+  if(qr.split('|')[0]!==$('#ev').value)return signal('bad','This pass is not for the selected event');
+  busy=true;$('#result').textContent='Checking…';
+  try{const r=await call('checkin',{qr});signal(r.already?'warn':'ok',(r.already?'ALREADY CHECKED IN: ':'WELCOME: ')+`${r.name} (${r.id}) ${r.time}`);await door();}
+  catch(e){signal('bad',e.message==='BUSY'?'System busy, scan again':e.message);last='';}
+  busy=false;
+}
+$('#lg').onsubmit=async e=>{e.preventDefault();audio=new AudioContext();say('Signing in…');
+  try{const l=await call('staffEvents');$('#ev').innerHTML=l.map(x=>`<option value="${esc(x.code)}">${esc(x.name)}</option>`).join('');$('#lg').hidden=true;$('#app').hidden=false;await door();setInterval(door,30000);}
+  catch(x){say(x.message)}
+};
+$('#ev').onchange=door;$('#q').oninput=()=>{clearTimeout(timer);timer=setTimeout(door,500);};
+$('#hits').onclick=e=>{if(e.target.dataset.qr)admit(e.target.dataset.qr);};
+$('#start').onclick=async()=>{$('#start').hidden=true;
+  try{await new Html5Qrcode('reader').start({facingMode:'environment'},{fps:10,qrbox:250},t=>{if(busy||t===last)return;last=t;setTimeout(()=>last='',5000);admit(t);});}
+  catch(e){say('Camera did not start. Allow camera access and retry.');$('#start').hidden=false;}
 };
 </script></body></html>
