@@ -1,4 +1,4 @@
-const API_URL='https://script.google.com/macros/s/AKfycbyNt7kLnCJSP395c_cxWWrn-jINltSROnwz85dlII-u0dkD7slIeztVSPeMut6QmVRu/exec';
+const API_URL='PASTE_YOUR_APPS_SCRIPT_EXEC_URL_HERE';
 const REGION='030000000'; // Region III (Central Luzon)
 async function api(action,body={}){
   const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action,...body})});
