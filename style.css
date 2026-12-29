@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 :root{--theme:#1d4ed8;--accent:#f5b700}
 *{box-sizing:border-box}body{margin:0;background:#f3f6fd;color:#14224a;font:15px/1.55 "Segoe UI",system-ui,sans-serif}
 header{background:linear-gradient(115deg,color-mix(in srgb,var(--theme) 60%,#000),var(--theme));color:#fff;text-align:center;padding:30px 16px 72px;border-bottom:5px solid var(--accent)}
@@ -51,3 +52,31 @@ aside{display:flex;flex-direction:column;position:sticky;top:0;height:100vh;over
 .badge{background:#eef0f5;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:700}.badge.ok{background:#dcfce7;color:#166534}
 .bar2{display:flex;gap:10px;flex-wrap:wrap}.bar2 button{flex:1;min-width:160px}dialog{border:0;border-radius:16px;text-align:center;max-width:320px}#pq canvas,#pq img{margin:auto}
 @media(max-width:700px){aside{position:static;height:auto}aside .signout{margin-top:12px}}
+
+.admin{font:14px/1.5 Inter,system-ui,sans-serif;color:#263449}.in{background:#f4f6fa}
+.admin button{width:auto;min-height:36px;margin:8px 8px 0 0;padding:0 14px;border-radius:8px;font:600 13px Inter,system-ui,sans-serif;text-transform:none;background:#2457d6;color:#fff;border:1px solid transparent}
+.admin button:hover{filter:brightness(.96)}
+.admin .soft,.admin .tools button{background:#fff;color:#263449;border-color:#e2e8f0}.admin .ghost{background:none;color:#64748b}
+.admin .no{background:#fef2f2;color:#dc2626;border-color:#fecaca}.admin .yes{background:#16a34a;color:#fff}
+.admin input,.admin select{min-height:38px;padding:6px 10px;font-size:14px;border-color:#e2e8f0;border-radius:8px}.admin input[type=checkbox]{min-height:0}
+.admin label{text-transform:none;font-weight:600;color:#64748b}.admin h2{font-size:20px;margin:0 0 4px;color:#142b5c}
+.admin .panel,.admin .stat,.box{background:#fff;border:1px solid #e2e8f0;border-radius:10px;box-shadow:0 1px 2px #142b5c0d}
+.in #app{grid-template-columns:232px minmax(0,1fr)}.in .content{padding:20px 24px;min-width:0}
+.in aside{background:#142b5c;padding:14px;gap:4px}.in aside h2{color:#fff;font-size:15px}.in aside label{color:#cbd5e1}
+.in aside button{background:none;color:#cbd5e1;width:100%;margin:0;min-height:40px;justify-content:flex-start}
+.in aside button:hover{background:#ffffff14}.in aside button.on{background:#2457d6;color:#fff;box-shadow:none}.in aside .signout{margin-top:auto;border-color:#ffffff33}
+.admin .tabs button{background:none;color:#64748b;border:0;border-radius:0;margin:0}.admin .tabs button.on{color:#2457d6;box-shadow:inset 0 -2px #2457d6}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.head p{margin:0;color:#64748b}.head button{margin:0}
+.kpis{display:flex;gap:12px;margin:14px 0;flex-wrap:wrap}.kpis div{flex:1;min-width:100px;max-width:220px;background:#fff;border:1px solid #e2e8f0;border-left:3px solid #2457d6;border-radius:8px;padding:8px 14px;color:#64748b;font-size:12px}
+.kpis b{display:block;font-size:22px;color:#263449}.kpis .good{border-left-color:#16a34a}.kpis .warn{border-left-color:#d97706}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;padding:12px}.filters label{margin:0;font-size:12px}.filters .search{flex:2;min-width:220px}
+.admin #filters{display:flex;flex:4;gap:10px;flex-wrap:wrap}#filters label{flex:1;min-width:140px}.filters button{margin:0}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.toolbar span{flex:1}.admin .toolbar button{margin:0}
+.flush{overflow:hidden}.admin table{width:100%}.admin td,.admin th{border:0;border-bottom:1px solid #e2e8f0;padding:9px 12px;vertical-align:middle}
+.admin th{background:#f8fafc;color:#64748b;font-size:12px}.admin tbody tr:hover td{background:#f5f8ff}.admin td.actions button{min-height:30px;margin:0;padding:0 9px;font-size:12px}
+#empty{text-align:center;padding:36px;color:#64748b}.pager{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:8px 12px}.pager p{margin:0 auto 0 0;color:#64748b;font-size:12px}.admin .pager button{margin:0}
+.admin .actions button{min-height:32px}
+@media(max-width:700px){.in #app{display:block}.in aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap}.in aside h2,.in aside label{width:100%}.in aside button{width:auto}.in aside .signout{margin:0}.in .content{padding:14px}.filters>*,.admin #filters{flex:1 1 100%}.toolbar span{display:none}}
+.admin td.actions{display:table-cell;white-space:nowrap;width:1%}.admin td.actions button{margin-right:6px}
+.admin td.actions button:not(.yes):not(.no){background:#fff;color:#263449;border-color:#e2e8f0}
+.pager p{white-space:nowrap}@media(max-width:700px){.pager{flex-wrap:wrap}.pager p{flex:1 1 100%}}

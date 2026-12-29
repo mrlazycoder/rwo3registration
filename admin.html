@@ -28,9 +28,14 @@
 <button type="button" id="addq">Add question</button><button type="button" id="adds">Add section</button>
 </div><div data-tab="p"><label>Access pass background (optional, 1080×1600)<input type="file" id="img" accept="image/*"></label>
 </div><button>Save event</button><button type="button" id="dup">Copy this event</button></form><div><h2>Live preview</h2><div id="preview" class="panel"></div></div></div>
-<p id="links"></p><div id="regqr"></div></section><section data-view="list" hidden><h2 id="count"></h2>
-<input id="q" placeholder="Search name, ID or contact"><div id="filters" class="grid"></div><button id="clear">Clear filters</button><button id="rsum">Print summary report</button><button id="ratt">Print attendance sheet</button><div class="bar2"><button id="refresh" class="soft">Refresh</button><button id="newreg">New registration</button><button id="xlsx" class="soft">Export Excel</button></div><button id="csv">Download CSV</button>
-<form id="edit" hidden></form><div class="scroll"><table id="t"></table></div><div class="two"><button id="prev">Previous</button><button id="nxt">Next</button></div><p id="pg"></p></section></div></div></main>
+<p id="links"></p><div id="regqr"></div></section><section data-view="list" hidden>
+<div class="head"><div><h2>Registrants</h2><p>Search, check in and manage people registered for this event.</p></div><button id="newreg">New registration</button></div>
+<span id="count" hidden></span><div class="kpis"><div><b id="kT">0</b>Total registrants</div><div class="good"><b id="kC">0</b>Checked in</div><div class="warn"><b id="kP">0</b>Pending</div></div>
+<div class="box filters"><label class="search">Search<input id="q" placeholder="Name, ID or contact"></label><div id="filters"></div><button id="clear" class="ghost">Clear filters</button></div>
+<div class="toolbar"><button id="refresh" class="soft">Refresh</button><span></span><button id="xlsx" class="soft">Export Excel</button><button id="csv" class="soft">Download CSV</button><button id="rsum" class="soft">Print summary report</button><button id="ratt" class="soft">Print attendance sheet</button></div>
+<form id="edit" class="box" hidden></form>
+<div class="box flush"><div class="scroll"><table id="t"></table></div><div id="empty" hidden><b>No registrants to show</b><p>Clear the filters, or add a new registration.</p></div>
+<div class="pager"><p id="pg"></p><button id="prev" class="soft">Previous</button><button id="nxt" class="soft">Next</button></div></div></section></div></div></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <dialog id="pass"></dialog><script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script><script src="config.js"></script><script src="brand.js"></script>
 <script>
@@ -79,6 +84,7 @@ function stats(){
 }
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-go]').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!==b.dataset.go);});
 function table(){
+  const inC=data.rows.filter(r=>r['CHECKED IN']).length;$('#kT').textContent=data.rows.length;$('#kC').textContent=inC;$('#kP').textContent=data.rows.length-inC;$('#empty').hidden=found().length>0;
   const total=found().length,last=Math.max(0,Math.ceil(total/50)-1);page=Math.min(page,last);
   $('#pg').textContent=`${total} matching. Page ${page+1} of ${last+1}`;$('#prev').disabled=!page;$('#nxt').disabled=page===last;
   $('#count').textContent=`${data.rows.length} registered, ${data.rows.filter(r=>r['CHECKED IN']).length} checked in`;
