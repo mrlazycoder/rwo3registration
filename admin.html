@@ -1,29 +1,38 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Event admin</title><link rel="stylesheet" href="style.css"></head><body class="admin">
 <header><h1>Event admin</h1></header><main class="wide">
 <div id="loginbox"><h2>ADMIN LOGIN</h2><label>Password<input type="password" id="pin"></label><button id="login">Open</button><div id="msg" class="msg"></div>
-</div><div id="app" hidden><aside><h2 style="color:#fff">Administrator</h2><label>Event<select id="pick"></select></label>
-<button data-go="dash" class="on">Dashboard</button><button data-go="list">Registrants</button><button data-go="ev">Events</button><button data-go="staff">Staff</button><button data-go="audit">Audit log</button><button onclick="location.reload()">Sign out</button></aside>
+</div><div id="app" hidden><aside><h2>Administrator</h2><label>Event<select id="pick"></select></label>
+<button data-go="dash" class="on">Dashboard</button><button data-go="list">Registrants</button><button data-go="cards">Events</button><button data-go="staff">Staff</button><button data-go="audit">Audit log</button><button data-go="set">Settings</button><button class="signout" onclick="location.reload()">Sign out</button></aside>
 <div class="content"><div class="msg" id="msg2"></div>
-<section data-view="dash"><h2>DASHBOARD</h2><label><input type="checkbox" id="auto">Auto-refresh every minute</label><div id="stats"></div></section><section data-view="staff" hidden><h2>STAFF ACCOUNTS</h2><form id="sf" class="panel"><label>Username<input name="USERNAME" required></label><label>Full name<input name="NAME"></label><label>PIN, 6 or more (blank keeps the old one)<input name="PIN" type="password" autocomplete="new-password"></label><label>Active<select name="ACTIVE"><option>YES</option><option>NO</option></select></label><button>Save staff</button></form><div class="scroll"><table id="st"></table></div></section>
+<section data-view="dash"><h2>DASHBOARD</h2><label><input type="checkbox" id="auto">Auto-refresh every minute</label><button id="refresh2" class="soft">Refresh</button><div id="stats"></div></section><section data-view="staff" hidden><h2>STAFF ACCOUNTS</h2><form id="sf" class="panel"><label>Username<input name="USERNAME" required></label><label>Full name<input name="NAME"></label><label>PIN, 6 or more (blank keeps the old one)<input name="PIN" type="password" autocomplete="new-password"></label><label>Active<select name="ACTIVE"><option>YES</option><option>NO</option></select></label><button>Save staff</button></form><div class="scroll"><table id="st"></table></div></section>
 <section data-view="audit" hidden><h2>AUDIT LOG (latest 200)</h2><div class="scroll"><table id="au"></table></div></section>
-<section data-view="ev" hidden><h2>EVENT SETTINGS</h2>
+<section data-view="cards" hidden><h2>EVENTS</h2><button id="create">Create new event</button><div id="cards" class="grid two-col"></div></section>
+<section data-view="set" hidden><h2>SETTINGS</h2><form id="set" class="panel"><div class="tabs"><button type="button" data-t="g">General</button><button type="button" data-t="b">Branding</button><button type="button" data-t="r">Registration</button><button type="button" data-t="s">Security</button><button type="button" data-t="k">Backup</button></div>
+<div data-tab="g"><label>Organization name<input name="org"></label><label>Footer text<input name="footer"></label><label>Announcement banner (blank = hidden)<textarea name="announcement"></textarea></label><label>Default privacy notice<textarea name="consent" rows="6"></textarea></label></div>
+<div data-tab="b"><label>Theme color<input type="color" name="theme"></label><label>Accent color<input type="color" name="accent"></label><label>Logo (square image)<input type="file" id="logo" accept="image/*"></label></div>
+<div data-tab="r"><label>Pause all registration<select name="paused"><option>NO</option><option>YES</option></select></label><label>Allow "Get your access pass"<select name="find"><option>YES</option><option>NO</option></select></label><label>Staff device reset (seconds)<input type="number" name="seconds" min="10" max="300"></label></div>
+<div data-tab="s"><label>New admin PIN (8 or more)<input type="password" id="newpin" autocomplete="new-password"></label><button type="button" id="chpin">Save new PIN</button></div>
+<div data-tab="k"><p id="bkmsg">Save a copy of the whole spreadsheet to your Google Drive.</p><button type="button" id="bk">Backup now</button></div>
+<button class="yes">Save settings</button></form></section>
+<section data-view="ev" hidden><h2>EVENT SETTINGS</h2><div class="tabs"><button type="button" data-t="d">Details</button><button type="button" data-t="q">Questions</button><button type="button" data-t="p">Access pass</button></div>
+
 <div class="split"><form id="ef">
-<label>Event code (short, e.g. JOBFAIR27)<input name="code" required></label><label>Event name<input name="name" required></label>
+<div data-tab="d"><label>Event code (short, e.g. JOBFAIR27)<input name="code" required></label><label>Event name<input name="name" required></label>
 <label>Date<input name="date"></label><label>Venue<input name="venue"></label>
 <label>Registration open<select name="open"><option>YES</option><option>NO</option></select></label>
 <label>Ask for address<select name="address"><option>YES</option><option>NO</option></select></label>
 <label>Ask for birthdate<select name="birthdate"><option>YES</option><option>NO</option></select></label>
 <label>Maximum registrants (blank = no limit)<input name="capacity" type="number" min="1"></label>
 <label>Consent text (blank = default)<textarea name="consent" rows="3"></textarea></label>
-<h2>Questions</h2><p>Name, contact, birthdate and address are built in.</p><div id="builder"></div>
+</div><div data-tab="q"><h2>Questions</h2><p>Name, contact, birthdate and address are built in.</p><div id="builder"></div>
 <button type="button" id="addq">Add question</button><button type="button" id="adds">Add section</button>
-<label>Access pass background (optional, 1080×1600)<input type="file" id="img" accept="image/*"></label>
-<button>Save event</button><button type="button" id="dup">Copy this event</button></form><div><h2>Live preview</h2><div id="preview" class="panel"></div></div></div>
+</div><div data-tab="p"><label>Access pass background (optional, 1080×1600)<input type="file" id="img" accept="image/*"></label>
+</div><button>Save event</button><button type="button" id="dup">Copy this event</button></form><div><h2>Live preview</h2><div id="preview" class="panel"></div></div></div>
 <p id="links"></p><div id="regqr"></div></section><section data-view="list" hidden><h2 id="count"></h2>
-<input id="q" placeholder="Search name, ID or contact"><div id="filters" class="grid"></div><button id="clear">Clear filters</button><button id="rsum">Print summary report</button><button id="ratt">Print attendance sheet</button><button id="csv">Download CSV</button>
+<input id="q" placeholder="Search name, ID or contact"><div id="filters" class="grid"></div><button id="clear">Clear filters</button><button id="rsum">Print summary report</button><button id="ratt">Print attendance sheet</button><div class="bar2"><button id="refresh" class="soft">Refresh</button><button id="newreg">New registration</button><button id="xlsx" class="soft">Export Excel</button></div><button id="csv">Download CSV</button>
 <form id="edit" hidden></form><div class="scroll"><table id="t"></table></div><div class="two"><button id="prev">Previous</button><button id="nxt">Next</button></div><p id="pg"></p></section></div></div></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js"></script><script src="brand.js"></script>
+<dialog id="pass"></dialog><script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script><script src="config.js"></script><script src="brand.js"></script>
 <script>
 let events=[],data={h:[],rows:[]},code='';
 const call=(a,b={})=>api(a,{pin:$('#pin').value,code,...b});
@@ -32,7 +41,7 @@ const safe=fn=>async e=>{e?.preventDefault();say('Working…');try{await fn(e);s
 async function load(){
   events=await call('events');
   $('#pick').innerHTML='<option value="">New event</option>'+events.map(e=>`<option value="${esc(e.code)}">${esc(e.name)}</option>`).join('');
-  $('#pick').value=code;$('#app').hidden=false;$('#loginbox').hidden=true;document.body.classList.add('in');await choose();
+  $('#pick').value=code;$('#app').hidden=false;$('#loginbox').hidden=true;document.body.classList.add('in');cards();await choose();
 }
 async function choose(){
   code=$('#pick').value;const f=$('#ef'),e=events.find(x=>x.code===code);f.reset();$('#edit').hidden=true;
@@ -73,7 +82,8 @@ function table(){
   const total=found().length,last=Math.max(0,Math.ceil(total/50)-1);page=Math.min(page,last);
   $('#pg').textContent=`${total} matching. Page ${page+1} of ${last+1}`;$('#prev').disabled=!page;$('#nxt').disabled=page===last;
   $('#count').textContent=`${data.rows.length} registered, ${data.rows.filter(r=>r['CHECKED IN']).length} checked in`;
-  $('#t').innerHTML='<tr><th></th>'+cols().map(h=>`<th>${esc(h)}</th>`).join('')+'</tr>'+found().slice(page*50,page*50+50).map(r=>`<tr><td><a href="#edit" data-id="${esc(r.ID)}">Edit</a> ${r['CHECKED IN']?'':`<a href="#t" data-ci="${esc(r.ID)}">Check in</a>`}</td>${cols().map(h=>`<td>${esc(r[h])}</td>`).join('')}</tr>`).join('');
+  $('#t').innerHTML='<tr>'+['Pass ID','Name','Contact','City','Status','Checked in','By','Actions'].map(h=>`<th>${h}</th>`).join('')+'</tr>'+found().slice(page*50,page*50+50).map(r=>{const i=esc(r.ID),c=r['CHECKED IN'];
+    return `<tr><td><b>${i}</b></td><td>${esc(r['LAST NAME']+', '+r['FIRST NAME'])}</td><td>${esc(r.CONTACT)}</td><td>${esc(r.CITY)}</td><td><span class="badge ${c?'ok':''}">${c?'Checked in':'Registered'}</span></td><td>${esc(c||'-')}</td><td>${esc(r['CHECKED IN BY']||'-')}</td><td class="actions"><button data-act="view" data-rid="${i}">View pass</button><button data-id="${i}">Edit</button>${c?'':`<button class="yes" data-ci="${i}">Check in</button>`}<button class="no" data-act="del" data-rid="${i}">Delete</button></td></tr>`;}).join('');
 }
 $('#t').onclick=e=>{const ci=e.target.dataset.ci;if(ci){const r=data.rows.find(x=>x.ID===ci);return safe(async()=>{await call('checkin',{qr:[code,ci,r.TOKEN].join('|')});await choose();})(e);}
   const id=e.target.dataset.id;if(!id)return;const r=data.rows.find(x=>x.ID===id),f=$('#edit');
@@ -161,4 +171,37 @@ $('#ef').onsubmit=safe(async()=>{
 });
 $('#csv').onclick=()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob(['\ufeff'+[cols(),...found().map(r=>cols().map(h=>r[h]))].map(r=>r.map(q).join(',')).join('\n')]));a.download=code+'.csv';a.click();};
+function go(n){document.querySelectorAll('[data-go]').forEach(x=>x.classList.toggle('on',x.dataset.go===(n==='ev'?'cards':n)));document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!==n);}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+function tab(b){const v=b.closest('[data-view]');v.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x===b));v.querySelectorAll('[data-tab]').forEach(x=>x.hidden=x.dataset.tab!==b.dataset.t);}
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>tab(b));
+document.querySelectorAll('.tabs button:first-child').forEach(tab);
+$('#ef').addEventListener('invalid',()=>tab(document.querySelector('[data-t="d"]')),true);
+function cards(){
+  $('#cards').innerHTML=events.map(e=>`<div class="panel" data-code="${esc(e.code)}"><h2>${esc(e.name)}</h2><p>${esc(e.date)}<br>${esc(e.venue)}</p><p>Registered: <b>${e.count}</b>${+e.capacity?' / '+esc(e.capacity):''} <span class="badge ${e.open==='YES'?'ok':''}">${e.open==='YES'?'Registration open':'Closed'}</span></p><div class="bar"><div style="width:${+e.capacity?e.count/e.capacity*100:0}%"></div></div><div class="actions"><button data-a="data">View data</button><button data-a="edit">Edit</button><button data-a="toggle">${e.open==='YES'?'Close':'Open'}</button><button data-a="link">Copy link</button></div></div>`).join('')||'<p>No events yet.</p>';
+}
+async function pick(c){$('#pick').value=c;await choose();}
+$('#cards').onclick=safe(async e=>{const a=e.target.dataset.a;if(!a)return;const c=e.target.closest('[data-code]').dataset.code,v=events.find(x=>x.code===c);
+  if(a==='link')return navigator.clipboard.writeText(location.origin+'/?e='+c);
+  if(a==='toggle'){await call('setOpen',{code:c,open:v.open==='YES'?'NO':'YES'});return load();}
+  await pick(c);go(a==='data'?'list':'ev');});
+$('#create').onclick=safe(async()=>{await pick('');go('ev');});
+const editRow=$('#t').onclick;
+$('#t').onclick=safe(async e=>{const {act,rid}=e.target.dataset;
+  if(!act){editRow(e);if(e.target.dataset.id)$('#edit').scrollIntoView();return;}
+  const r=data.rows.find(x=>x.ID===rid);
+  if(act==='del'){if(confirm('Delete '+rid+'?')){await call('delete',{id:rid});await choose();}return;}
+  const d=$('#pass');d.innerHTML=`<h2>${esc(r['FIRST NAME']+' '+r['LAST NAME'])}</h2><div id="pq"></div><p>${esc(rid)}</p><button id="pd">Download QR</button><button id="pc">Close</button>`;
+  new QRCode($('#pq'),{text:[code,rid,r.TOKEN].join('|'),width:240,height:240});d.showModal();
+  $('#pc').onclick=()=>d.close();$('#pd').onclick=()=>{const a=document.createElement('a');a.href=$('#pq canvas').toDataURL();a.download=rid+'.png';a.click();};});
+$('#refresh').onclick=$('#refresh2').onclick=safe(choose);
+$('#newreg').onclick=()=>code?window.open('/?e='+code+'&kiosk=1'):say('Select an event first');
+$('#xlsx').onclick=()=>{const b=XLSX.utils.book_new();XLSX.utils.book_append_sheet(b,XLSX.utils.aoa_to_sheet([cols(),...found().map(r=>cols().map(h=>r[h]||''))]),'Registrants');XLSX.writeFile(b,code+'.xlsx');};
+async function loadSettings(){const s=await call('getSettings'),f=$('#set');for(const [k,v] of Object.entries(s))if(f.elements[k]&&k!=='logo')f.elements[k].value=v;}
+document.querySelector('[data-go="set"]').addEventListener('click',safe(loadSettings));
+$('#set').onsubmit=safe(async()=>{const d=Object.fromEntries(new FormData($('#set'))),file=$('#logo').files[0];
+  if(file){const c=document.createElement('canvas');c.width=c.height=200;c.getContext('2d').drawImage(await createImageBitmap(file),0,0,200,200);d.image=c.toDataURL().split(',')[1];}
+  await call('saveSettings',{data:d});brand(await api('settings'));});
+$('#chpin').onclick=safe(async()=>{const p=$('#newpin').value;await call('changePin',{newPin:p});$('#pin').value=p;$('#newpin').value='';});
+$('#bk').onclick=safe(async()=>{await call('backup');$('#bkmsg').textContent='Backup copy saved to your Google Drive.';});
 </script></body></html>

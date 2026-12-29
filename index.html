@@ -21,7 +21,7 @@ By selecting “I Accept”, you confirm that you have read this notice and cons
 const code=new URLSearchParams(location.search).get('e');let ev;
 const say=t=>$('#msg').textContent=t;
 const kiosk=new URLSearchParams(location.search).has('kiosk');
-function countdown(){let n=45;const p=document.createElement('p');p.className='msg';$('#done').append(p);setInterval(()=>{p.textContent=`Next registrant in ${n}s`;if(--n<0)location.reload();},1000);}
+function countdown(){let n=+SET.seconds||45;const p=document.createElement('p');p.className='msg';$('#done').append(p);setInterval(()=>{p.textContent=`Next registrant in ${n}s`;if(--n<0)location.reload();},1000);}
 if(kiosk){let t;const idle=()=>{clearTimeout(t);t=setTimeout(()=>{if($('#done').hidden)location.reload();},120000);};['input','click','touchstart'].forEach(x=>addEventListener(x,idle));}
 const inp=(n,l,a='',req=true)=>`<label>${esc(l)}${req?' <i>*</i>':''}<input name="${esc(n)}" ${a} ${req?'required':''}></label>`;
 const sel=(n,l,o=[],req=true)=>`<label>${esc(l)}${req?' <i>*</i>':''}<select name="${esc(n)}" ${req?'required':''}><option value="">Select</option>${o.map(x=>`<option>${esc(x)}</option>`).join('')}</select></label>`;
@@ -29,7 +29,7 @@ const sel=(n,l,o=[],req=true)=>`<label>${esc(l)}${req?' <i>*</i>':''}<select nam
   if(!code){const l=await api('list');$('#msg').innerHTML=l.length?l.map(e=>`<p><a href="?e=${esc(e.code)}">${esc(e.name)}</a></p>`).join(''):'No events are open right now.';return;}
   ev=await api('event',{code});$('#title').textContent=ev.name;$('#sub').textContent=[ev.date,ev.venue].filter(Boolean).join(', ');
   $('#already').hidden=kiosk;if(!ev.open)return say('Registration for this event is closed.');
-  say('');if(ev.consent)$('#ctext').textContent=ev.consent;build();$('#consent').hidden=false;
+  say('');if(ev.consent){$('#ctext').dataset.own=1;$('#ctext').textContent=ev.consent;}build();$('#consent').hidden=false;
 }catch(e){say(e.message)}})();
 const mark=n=>document.querySelectorAll('#steps span').forEach((s,i)=>s.className=i===n?'on':'');
 $('#no').onclick=()=>say('You need to accept the notice to register.');
